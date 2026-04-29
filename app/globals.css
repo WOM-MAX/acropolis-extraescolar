@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: #0a0a0a; /* bg-neutral-950 */
+  --color-foreground: #e5e5e5; /* text-neutral-200 */
+  
+  /* Paleta Institucional (del escudo) */
+  --color-institucional: #2B3A67;
+  --color-institucional-light: #3D4F80;
+  --color-institucional-dark: #1E2A4A;
+  
+  /* Paleta VIP Acrópolis */
+  --color-vip: #E6D444; /* Dorado/Mostaza - Acento VIP */
+  --color-vip-hover: #c9b83b;
+  --color-card: #fafafa; /* bg-neutral-50 para contraste alto */
+  --color-card-foreground: #0a0a0a;
+
+  /* Colores por tipo de actividad */
+  --color-tipo-taller: #3B82F6;
+  --color-tipo-curso: #10B981;
+  --color-tipo-conversatorio: #8B5CF6;
+  --color-tipo-recital: #EC4899;
+  --color-tipo-campeonato: #F59E0B;
+}
+
+body {
+  background-color: var(--color-background);
+  color: var(--color-foreground);
+  /* Forzar un renderizado de fuente suave y anti-aliased */
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Evitar scroll horizontal accidental */
+html, body {
+  overflow-x: hidden;
+}
+
+/* Animaciones globales */
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes pulse-soft {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.7; }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.6s ease-out both;
+}
+
+.animate-fade-in-up-delay-1 {
+  animation: fade-in-up 0.6s ease-out 0.1s both;
+}
+
+.animate-fade-in-up-delay-2 {
+  animation: fade-in-up 0.6s ease-out 0.2s both;
+}
+
+.animate-fade-in-up-delay-3 {
+  animation: fade-in-up 0.6s ease-out 0.3s both;
+}
