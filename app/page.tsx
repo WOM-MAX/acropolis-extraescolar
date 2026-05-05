@@ -3,7 +3,7 @@ import { campanas, catalogo, convocatorias } from "@/lib/db/schema"
 import { eq, desc, and, asc } from "drizzle-orm"
 import { SliderVIP } from "@/components/public/SliderVIP"
 import { EventGrid } from "@/components/public/EventGrid"
-import { Settings } from "lucide-react"
+import { Settings, MapPin, Mail, Phone } from "lucide-react"
 import Image from "next/image"
 import Link from "next/link"
 import { getConfiguracion } from "@/app/actions/configuracion"
@@ -53,7 +53,12 @@ export default async function Home() {
 
   // 2. Campañas activas (para tabs de filtro)
   const campanasActivas = await db
-    .select({ id: campanas.id, nombre: campanas.nombre })
+    .select({ 
+      id: campanas.id, 
+      nombre: campanas.nombre,
+      descripcion: campanas.descripcion,
+      imagen: campanas.imagen
+    })
     .from(campanas)
     .where(eq(campanas.activa, true))
 
@@ -62,12 +67,10 @@ export default async function Home() {
     .select({
       id: convocatorias.id,
       titulo: catalogo.nombre,
-      descripcionCorta: catalogo.descripcionCorta,
+      descripcion: catalogo.descripcion,
       tipoActividad: catalogo.tipoActividad,
       nivel: catalogo.nivel,
       imagen: catalogo.imagen,
-      profesorNombre: catalogo.profesorNombre,
-      profesorResena: catalogo.profesorResena,
       campanaId: convocatorias.campanaId,
       campanaNombre: campanas.nombre,
       fechaInicio: convocatorias.fechaInicio,
@@ -95,12 +98,10 @@ export default async function Home() {
     return {
       id: conv.id.toString(),
       titulo: conv.titulo,
-      descripcionCorta: conv.descripcionCorta || undefined,
+      descripcion: conv.descripcion || undefined,
       tipoActividad: conv.tipoActividad,
       nivel: conv.nivel,
       imagen: conv.imagen || undefined,
-      profesorNombre: conv.profesorNombre,
-      profesorResena: conv.profesorResena || "Profesor destacado del Colegio Acrópolis.",
       campanaId: conv.campanaId,
       campanaNombre: conv.campanaNombre,
       fechaInicio: fechaFormat,
@@ -159,7 +160,7 @@ export default async function Home() {
           <div className="mb-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <h2 className="text-3xl font-extrabold tracking-tight text-neutral-50 mb-2">
-                Próximos Eventos
+                Nuestras Campañas
               </h2>
               <p className="text-neutral-400">
                 Reserva tu cupo en las actividades extraescolares disponibles.
@@ -169,7 +170,7 @@ export default async function Home() {
 
           <EventGrid
             eventos={eventosFormat}
-            campanasActivas={campanasActivas.map(c => ({ id: c.id, nombre: c.nombre }))}
+            campanasActivas={campanasActivas}
           />
         </section>
       </div>
@@ -190,33 +191,85 @@ export default async function Home() {
           <div className="flex flex-col-reverse md:flex-row justify-between items-center md:items-start gap-12 mb-12">
             
             {/* Columna Izquierda: Redes, Contacto y Enlaces */}
-            <div className="flex flex-col items-center md:items-start gap-6">
+            {/* Columna Izquierda: Redes, Contacto y Enlaces */}
+            <div className="flex flex-col items-center md:items-start gap-8">
               
+              {/* Info de Contacto Estructurada */}
+              <div className="flex flex-col gap-4 text-neutral-300 font-medium tracking-wide">
+                
+                {/* Correos */}
+                {(config?.emails as any[] || []).length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    {(config?.emails as any[] || []).map((e: any, i: number) => (
+                      <div key={`email-${i}`} className="flex items-center gap-3">
+                        <Mail className="w-5 h-5 text-[#E6D444]" />
+                        <span className="hover:text-[#E6D444] transition-colors">{e.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Teléfonos */}
+                {(config?.telefonos as any[] || []).length > 0 && (
+                  <div className="flex flex-col gap-2">
+                    {(config?.telefonos as any[] || []).map((t: any, i: number) => (
+                      <div key={`tel-${i}`} className="flex items-center gap-3">
+                        <Phone className="w-5 h-5 text-[#E6D444]" />
+                        <span className="hover:text-[#E6D444] transition-colors">{t.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                
+                {/* Dirección */}
+                <div className="flex items-start gap-3 mt-2">
+                  <MapPin className="w-5 h-5 text-[#E6D444] shrink-0 mt-0.5" />
+                  <p className="text-neutral-300">
+                    {config?.direccion || "Ángel Pimentel 01003, Puente Alto, Santiago."}
+                  </p>
+                </div>
+              </div>
+
               {/* Redes Sociales */}
-              <div className="flex gap-4">
-                {config?.facebookUrl && (
-                  <a href={config.facebookUrl} target="_blank" rel="noopener noreferrer" className="w-10 h-10 flex items-center justify-center bg-[#3b5998] hover:bg-[#2d4373] text-white transition-colors">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M22 12c0-5.523-4.477-10-10-10S2 6.477 2 12c0 4.991 3.657 9.128 8.438 9.878v-6.987h-2.54V12h2.54V9.797c0-2.506 1.492-3.89 3.777-3.89 1.094 0 2.238.195 2.238.195v2.46h-1.26c-1.243 0-1.63.771-1.63 1.562V12h2.773l-.443 2.89h-2.33v6.988C18.343 21.128 22 16.991 22 12z" /></svg>
-                  </a>
-                )}
-                {config?.instagramUrl && (
-                  <a href={config.instagramUrl} target="_blank" rel="noopener noreferrer" className="w-10 h-10 flex items-center justify-center bg-[#C13584] hover:bg-[#833AB4] text-white transition-colors">
-                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z" /></svg>
-                  </a>
-                )}
-              </div>
-
-              {/* Info de Contacto */}
-              <div className="flex flex-col md:flex-row gap-4 md:gap-8 text-neutral-300 font-medium tracking-wide">
-                <span className="hover:text-[#E6D444] transition-colors">{config?.email || "contacto@acropolis.cl"}</span>
-                <span className="hidden md:inline text-[#E6D444]">•</span>
-                <span className="hover:text-[#E6D444] transition-colors">{config?.telefono || "+56 9 0000 0000"}</span>
-              </div>
-              <p className="text-neutral-500 text-sm">{config?.direccion || "Dirección del Colegio"}</p>
-
-              {/* Copyright */}
-              <div className="mt-4 text-xs text-neutral-500 font-medium">
-                Colegio Acrópolis Extraescolar © {new Date().getFullYear()} Todos los derechos reservados
+              <div className="flex gap-3">
+                {(config?.redesSociales as any[] || []).map((red: any, i: number) => {
+                  const rName = (red.red || "").toLowerCase();
+                  return (
+                    <a key={i} href={red.url} target="_blank" rel="noopener noreferrer" className="w-12 h-12 flex items-center justify-center bg-white/5 border border-white/10 hover:bg-[#E6D444]/20 hover:border-[#E6D444]/50 text-white hover:text-[#E6D444] transition-all rounded-xl shadow-lg">
+                      {rName === 'instagram' && (
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                          <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                          <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                        </svg>
+                      )}
+                      {rName === 'facebook' && (
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                        </svg>
+                      )}
+                      {rName === 'twitter' && (
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M22 4s-.7 2.1-2 3.4c1.6 10-9.4 17.3-18 11.6 2.2.1 4.4-.6 6-2C3 15.5.5 9.6 3 5c2.2 2.6 5.6 4.1 9 4-.9-4.2 4-6.6 7-3.8 1.1 0 3-1.2 3-1.2z"></path>
+                        </svg>
+                      )}
+                      {rName === 'youtube' && (
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                          <path d="M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33z"></path>
+                          <polygon points="9.75 15.02 15.5 11.75 9.75 8.48 9.75 15.02"></polygon>
+                        </svg>
+                      )}
+                      {rName === 'tiktok' && (
+                        <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor">
+                          <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1.04-.1z"/>
+                        </svg>
+                      )}
+                      {!['instagram','facebook','twitter','youtube','tiktok'].includes(rName) && (
+                        <span className="text-sm font-bold uppercase">{rName[0]}</span>
+                      )}
+                    </a>
+                  )
+                })}
               </div>
             </div>
 
@@ -236,7 +289,13 @@ export default async function Home() {
                 <p className="text-[#E6D444] text-[10px] font-light tracking-[0.3em] uppercase mt-1">EXTRAESCOLAR</p>
               </div>
             </div>
-            
+          </div>
+
+          {/* Copyright Centrado (Fila Inferior) */}
+          <div className="border-t border-neutral-800/50 pt-6 mt-8 flex justify-center">
+            <p className="text-xs text-neutral-500 font-medium text-center">
+              Colegio Acrópolis Extraescolar © {new Date().getFullYear()} Todos los derechos reservados
+            </p>
           </div>
         </div>
       </footer>

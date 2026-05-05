@@ -1,25 +1,26 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { jwtVerify } from 'jose';
+import { verifySession } from '@/lib/auth';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'secret-fallback';
-
+/**
+ * Middleware de Next.js:
+ * Protege rutas /admin/* con autenticación JWT.
+ */
 export async function middleware(request: NextRequest) {
-  const path = request.nextUrl.pathname;
-  
-  if (path.startsWith('/admin') && !path.startsWith('/admin/login')) {
-    const token = request.cookies.get('admin_token')?.value;
+  const { pathname } = request.nextUrl;
+
+  // ============================================================
+  // Protección de rutas admin (excepto login)
+  // ============================================================
+  if (pathname.startsWith('/admin') && pathname !== '/admin/login') {
+    const token = request.cookies.get('acropolis_session')?.value;
 
     if (!token) {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
 
-    try {
-      const secret = new TextEncoder().encode(JWT_SECRET);
-      await jwtVerify(token, secret);
-      return NextResponse.next();
-    } catch (error) {
-      // Token is invalid or expired
+    const session = await verifySession(token);
+    if (!session) {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
   }
@@ -28,5 +29,14 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*'],
+  matcher: [
+    /*
+     * Match all request paths except:
+     * - _next/static (static files)
+     * - _next/image (image optimization)
+     * - favicon.ico
+     * - public files (images, etc.)
+     */
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
+  ],
 };

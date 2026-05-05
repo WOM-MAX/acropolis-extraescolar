@@ -96,7 +96,7 @@ export function CampanaModal({ campana }: { campana?: CampanaData }) {
                     </div>
                   )}
                   <CldUploadWidget
-                    uploadPreset="ml_default"
+                    uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "acropolis_preset"}
                     options={{
                       maxFiles: 1,
                       resourceType: 'image',

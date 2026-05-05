@@ -27,7 +27,6 @@ type CatalogoData = {
   id: number;
   nombre: string;
   descripcion: string | null;
-  descripcionCorta: string | null;
   tipoActividad: string;
   nivel: string;
   imagen: string | null;
@@ -43,7 +42,6 @@ export function CatalogoModal({ taller }: { taller?: CatalogoData }) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [imagenUrl, setImagenUrl] = useState(taller?.imagen || '');
-  const [descCortaLen, setDescCortaLen] = useState(taller?.descripcionCorta?.length || 0);
   const [profResenaLen, setProfResenaLen] = useState(taller?.profesorResena?.length || 0);
 
   const initialTipoBase = taller?.tipoActividad 
@@ -64,7 +62,6 @@ export function CatalogoModal({ taller }: { taller?: CatalogoData }) {
     setIsOpen(false);
     if (!isEdit) {
       setImagenUrl('');
-      setDescCortaLen(0);
       setProfResenaLen(0);
     }
   }
@@ -115,7 +112,7 @@ export function CatalogoModal({ taller }: { taller?: CatalogoData }) {
                     </div>
                   )}
                   <CldUploadWidget
-                    uploadPreset="ml_default"
+                    uploadPreset={process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET || "acropolis_preset"}
                     options={{
                       maxFiles: 1,
                       resourceType: 'image',
@@ -189,23 +186,6 @@ export function CatalogoModal({ taller }: { taller?: CatalogoData }) {
                 </div>
               </div>
 
-              {/* Descripción corta (para card pública) */}
-              <div>
-                <label className="block text-sm font-medium text-neutral-300 mb-2">
-                  Descripción Corta <span className="text-neutral-500 font-normal">(para la tarjeta pública)</span>
-                </label>
-                <input
-                  name="descripcionCorta"
-                  maxLength={120}
-                  placeholder="Ej: Aprende a programar robots con Arduino y sensores IoT"
-                  defaultValue={taller?.descripcionCorta || ''}
-                  onChange={(e) => setDescCortaLen(e.target.value.length)}
-                  className="w-full rounded-xl bg-neutral-950 border border-neutral-800 p-3 text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#E6D444]/50"
-                />
-                <p className={`text-xs mt-1 ${descCortaLen > 100 ? 'text-amber-400' : 'text-neutral-500'}`}>
-                  {descCortaLen}/120 caracteres
-                </p>
-              </div>
 
               {/* Descripción completa (admin) */}
               <div>
@@ -220,7 +200,7 @@ export function CatalogoModal({ taller }: { taller?: CatalogoData }) {
               </div>
 
               {/* Profesor */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="space-y-4">
                 <div>
                   <label className="block text-sm font-medium text-neutral-300 mb-2">Nombre del Profesor</label>
                   <Input name="profesorNombre" placeholder="Ej: Juan Pérez" defaultValue={taller?.profesorNombre || ''} className="w-full" />
@@ -229,15 +209,14 @@ export function CatalogoModal({ taller }: { taller?: CatalogoData }) {
                   <label className="block text-sm font-medium text-neutral-300 mb-2">Reseña del Profesor</label>
                   <textarea 
                     name="profesorResena" 
-                    maxLength={120}
                     onChange={(e) => setProfResenaLen(e.target.value.length)}
                     className="w-full rounded-xl bg-neutral-950 border border-neutral-800 p-3 text-neutral-100 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#E6D444]/50"
-                    rows={2}
-                    placeholder="Especialista en..."
+                    rows={3}
+                    placeholder="Especialista en... (Puedes ser más detallado aquí)"
                     defaultValue={taller?.profesorResena || ''}
                   />
-                  <p className={`text-xs mt-1 ${profResenaLen > 100 ? 'text-amber-400' : 'text-neutral-500'}`}>
-                    {profResenaLen}/120 caracteres
+                  <p className={`text-xs mt-1 ${profResenaLen > 200 ? 'text-amber-400' : 'text-neutral-500'}`}>
+                    {profResenaLen} caracteres
                   </p>
                 </div>
               </div>

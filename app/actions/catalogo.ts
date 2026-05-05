@@ -8,7 +8,7 @@ import { eq, count } from "drizzle-orm";
 export async function createCatalogo(formData: FormData) {
   const nombre = formData.get('nombre') as string;
   const descripcion = formData.get('descripcion') as string;
-  const descripcionCorta = formData.get('descripcionCorta') as string;
+
   const tipoActividad = formData.get('tipoActividad') as string || 'TALLER';
   const nivel = formData.get('nivel') as string || 'TODOS';
   const imagen = formData.get('imagen') as string;
@@ -21,7 +21,7 @@ export async function createCatalogo(formData: FormData) {
   await db.insert(catalogo).values({
     nombre,
     descripcion,
-    descripcionCorta: descripcionCorta || null,
+
     tipoActividad,
     nivel,
     imagen: imagen || null,
@@ -39,7 +39,7 @@ export async function createCatalogo(formData: FormData) {
 export async function updateCatalogo(id: number, formData: FormData) {
   const nombre = formData.get('nombre') as string;
   const descripcion = formData.get('descripcion') as string;
-  const descripcionCorta = formData.get('descripcionCorta') as string;
+
   const tipoActividad = formData.get('tipoActividad') as string || 'TALLER';
   const nivel = formData.get('nivel') as string || 'TODOS';
   const imagen = formData.get('imagen') as string;
@@ -53,7 +53,7 @@ export async function updateCatalogo(id: number, formData: FormData) {
     .set({
       nombre,
       descripcion,
-      descripcionCorta: descripcionCorta || null,
+
       tipoActividad,
       nivel,
       imagen: imagen || null,

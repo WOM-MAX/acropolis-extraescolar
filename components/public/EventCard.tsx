@@ -38,12 +38,10 @@ const NIVEL_COLORS: Record<string, string> = {
 export interface EventCardProps {
   id: string
   titulo: string
-  descripcionCorta?: string
+  descripcion?: string
   tipoActividad?: string
   nivel?: string
   imagen?: string
-  profesorNombre: string
-  profesorResena: string
   fechaInicio: string
   horario: string
   ubicacion: string
@@ -54,12 +52,10 @@ export interface EventCardProps {
 export function EventCard({
   id,
   titulo,
-  descripcionCorta,
+  descripcion,
   tipoActividad,
   nivel,
   imagen,
-  profesorNombre,
-  profesorResena,
   fechaInicio,
   horario,
   ubicacion,
@@ -76,7 +72,7 @@ export function EventCard({
   return (
     <div className="group bg-neutral-900 rounded-2xl overflow-hidden border border-neutral-800 hover:border-[#E6D444]/30 shadow-lg hover:shadow-[#E6D444]/10 transition-all duration-300 hover:scale-[1.02] flex flex-col">
       {/* Imagen */}
-      <div className="relative h-48 overflow-hidden bg-neutral-800">
+      <div className="relative h-48 overflow-hidden bg-[#0A0F1A]">
         {imagen ? (
           <img
             src={imagen}
@@ -118,18 +114,12 @@ export function EventCard({
           {titulo}
         </h3>
 
-        {/* Descripción corta */}
-        {descripcionCorta && (
-          <p className="text-sm text-neutral-400 mb-3 leading-relaxed">
-            {descripcionCorta}
+        {/* Descripción truncada */}
+        {descripcion && (
+          <p className="text-sm text-neutral-400 mb-4 leading-relaxed">
+            {descripcion.length > 200 ? `${descripcion.substring(0, 200)}...` : descripcion}
           </p>
         )}
-
-        {/* Profesor */}
-        <div className="bg-neutral-800/50 rounded-xl p-3 mb-4 border border-neutral-800">
-          <p className="text-sm font-semibold text-neutral-200">{profesorNombre}</p>
-          <p className="text-xs text-neutral-400">{profesorResena}</p>
-        </div>
 
         {/* Info del evento */}
         <div className="space-y-1.5 text-sm text-neutral-400 mb-4">

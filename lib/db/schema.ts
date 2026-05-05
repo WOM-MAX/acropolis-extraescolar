@@ -1,4 +1,4 @@
-import { pgTable, serial, text, timestamp, integer, boolean, uuid } from 'drizzle-orm/pg-core';
+import { pgTable, serial, text, varchar, timestamp, integer, boolean, uuid, date, jsonb } from 'drizzle-orm/pg-core';
 import { relations } from 'drizzle-orm';
 
 // 1. Campañas: Agrupador superior (ej. "Talleres Semestre 1")
@@ -84,11 +84,72 @@ export const inscripcionesRelations = relations(inscripciones, ({ one }) => ({
 // 5. Configuración del Sitio (Footer y Contacto)
 export const configuracion = pgTable('configuracion', {
   id: serial('id').primaryKey(),
-  direccion: text('direccion').default('Av. Principal 1234, Ciudad').notNull(),
-  email: text('email').default('extraescolar@acropolis.cl').notNull(),
-  telefono: text('telefono').default('+56 9 1234 5678').notNull(),
-  facebookUrl: text('facebook_url'),
-  instagramUrl: text('instagram_url'),
+  redesSociales: jsonb('redes_sociales').default([]).notNull(),
+  telefonos: jsonb('telefonos').default([]).notNull(),
+  emails: jsonb('emails').default([]).notNull(),
+  direccion: text('direccion').default('Av. Principal 1234, Ciudad'),
   footerImagen: text('footer_imagen'), // URL de Cloudinary
+  mapaEmbedUrl: text('mapa_embed_url'),
   actualizadoEn: timestamp('actualizado_en').defaultNow().notNull(),
+});
+
+// ============================================================
+// INFRAESTRUCTURA CMS BASE
+// ============================================================
+
+// 6. Admin Users: Usuarios administradores del dashboard
+export const adminUsers = pgTable('admin_users', {
+  id: serial('id').primaryKey(),
+  email: varchar('email', { length: 255 }).notNull().unique(),
+  passwordHash: text('password_hash').notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+});
+
+// 7. Popups: Ventanas emergentes para noticias importantes
+export const popups = pgTable('popups', {
+  id: serial('id').primaryKey(),
+  titulo: varchar('titulo', { length: 80 }).notNull(),
+  contenido: text('contenido').notNull(),
+  imagenUrl: text('imagen_url'),
+  tipo: varchar('tipo', { length: 20 }).notNull(), // 'info' | 'urgente' | 'matricula' | 'evento' | etc.
+  botonTexto: varchar('boton_texto', { length: 50 }),
+  botonUrl: text('boton_url'),
+  posicion: varchar('posicion', { length: 50 }).default('inferior-derecha').notNull(),
+  estiloImagen: varchar('estilo_imagen', { length: 50 }).default('encabezado').notNull(),
+  colorFondo: varchar('color_fondo', { length: 50 }).default('#ffffff').notNull(),
+  colorTexto: varchar('color_texto', { length: 50 }).default('#111827').notNull(),
+  colorBoton: varchar('color_boton', { length: 50 }).default('#111827').notNull(),
+  tamanoTitulo: varchar('tamano_titulo', { length: 20 }).default('md').notNull(),
+  fechaInicio: date('fecha_inicio').notNull(),
+  fechaFin: date('fecha_fin').notNull(),
+  activo: boolean('activo').default(true).notNull(),
+  frecuencia: varchar('frecuencia', { length: 20 }).notNull(), // 'siempre' | 'una_vez' | 'una_vez_por_dia'
+  prioridad: integer('prioridad').default(5).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// 8. Páginas: Gestión de páginas dinámicas del sitio (Page Builder API)
+export const paginas = pgTable('paginas', {
+  id: serial('id').primaryKey(),
+  titulo: varchar('titulo', { length: 150 }).notNull(),
+  slug: varchar('slug', { length: 150 }).notNull().unique(), // Ej: '/talleres'
+  activo: boolean('activo').default(true).notNull(),
+  mostrarEnMenu: boolean('mostrar_en_menu').default(true).notNull(),
+  ordenMenu: integer('orden_menu').default(0).notNull(),
+  seoDescription: varchar('seo_description', { length: 300 }),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
+});
+
+// 9. Secciones: Bloques inyectados en las páginas (Page Builder API)
+export const paginaSecciones = pgTable('pagina_secciones', {
+  id: serial('id').primaryKey(),
+  paginaId: integer('pagina_id').references(() => paginas.id, { onDelete: 'cascade' }).notNull(),
+  tipoBloque: varchar('tipo_bloque', { length: 50 }).notNull(), // Ej: 'HERO', 'TEXTO_ENRIQUECIDO', 'GRILLA_TALLERES'
+  orden: integer('orden').default(0).notNull(),
+  configuracion: jsonb('configuracion').default({}).notNull(),
+  estadoActivo: boolean('estado_activo').default(true).notNull(),
+  createdAt: timestamp('created_at').defaultNow().notNull(),
+  updatedAt: timestamp('updated_at').defaultNow().notNull(),
 });
