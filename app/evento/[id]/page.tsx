@@ -49,7 +49,10 @@ export default async function EventoDetailPage({ params }: { params: Promise<{ i
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Breadcrumb / Back button */}
-        <Link href="/" className="inline-flex items-center text-neutral-400 hover:text-[#E6D444] transition-colors mb-8">
+        <Link 
+          href="/" 
+          className="inline-flex items-center bg-[#E6D444] text-black hover:bg-[#f5e34a] hover:shadow-[0_0_20px_rgba(230,212,68,0.4)] transition-all font-bold py-2.5 px-5 rounded-xl mb-8"
+        >
           <ArrowLeft className="w-4 h-4 mr-2" />
           Volver a Eventos
         </Link>

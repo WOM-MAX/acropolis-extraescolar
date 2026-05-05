@@ -22,8 +22,83 @@ export interface SlideData {
   fechaInicio?: string
 }
 
-export function SliderVIP({ slides }: { slides: SlideData[] }) {
+export type SliderEffect = 'fade' | 'zoom' | 'slide' | 'flip' | 'blur' | 'puzzle';
+
+const PuzzleBackground = ({ imageUrl }: { imageUrl: string }) => {
+  const rows = 3;
+  const cols = 4;
+  const tiles = Array.from({ length: rows * cols });
+  
+  return (
+    <div className="absolute inset-0 grid grid-cols-4 grid-rows-3 overflow-hidden">
+      {tiles.map((_, i) => {
+        const r = Math.floor(i / cols);
+        const c = i % cols;
+        const xPos = (c / (cols - 1)) * 100;
+        const yPos = (r / (rows - 1)) * 100;
+        
+        return (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, scale: 0.5, x: (Math.random() - 0.5) * 300, y: (Math.random() - 0.5) * 300, rotate: (Math.random() - 0.5) * 90 }}
+            animate={{ opacity: 1, scale: 1, x: 0, y: 0, rotate: 0 }}
+            exit={{ opacity: 0, scale: 1.2, x: (Math.random() - 0.5) * 300, y: (Math.random() - 0.5) * 300, rotate: (Math.random() - 0.5) * 90 }}
+            transition={{ duration: 0.8, delay: Math.random() * 0.3, ease: "backOut" }}
+            className="w-full h-full bg-cover"
+            style={{
+              backgroundImage: `url(${imageUrl})`,
+              backgroundPosition: `${xPos}% ${yPos}%`,
+              backgroundSize: `${cols * 100}% ${rows * 100}%`
+            }}
+          />
+        )
+      })}
+    </div>
+  )
+}
+
+const EFFECT_VARIANTS = {
+  fade: {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+  },
+  zoom: {
+    initial: { opacity: 0, scale: 1.05 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0, scale: 0.95 },
+  },
+  slide: {
+    initial: { opacity: 0, x: 100 },
+    animate: { opacity: 1, x: 0 },
+    exit: { opacity: 0, x: -100 },
+  },
+  flip: {
+    initial: { opacity: 0, rotateY: 90 },
+    animate: { opacity: 1, rotateY: 0 },
+    exit: { opacity: 0, rotateY: -90 },
+  },
+  blur: {
+    initial: { opacity: 0, filter: "blur(10px)" },
+    animate: { opacity: 1, filter: "blur(0px)" },
+    exit: { opacity: 0, filter: "blur(10px)" },
+  },
+  puzzle: {
+    initial: { opacity: 0 },
+    animate: { opacity: 1 },
+    exit: { opacity: 0 },
+  }
+};
+
+export function SliderVIP({ 
+  slides, 
+  effect = 'zoom' // Aquí puedes cambiar el efecto por defecto: 'fade', 'zoom', 'slide', 'flip', 'blur'
+}: { 
+  slides: SlideData[],
+  effect?: SliderEffect
+}) {
   const [currentIndex, setCurrentIndex] = React.useState(0)
+  const [currentEffect, setCurrentEffect] = React.useState<SliderEffect>(effect)
 
   React.useEffect(() => {
     if (slides.length <= 1) return
@@ -51,23 +126,45 @@ export function SliderVIP({ slides }: { slides: SlideData[] }) {
 
   const currentSlide = slides[currentIndex];
   const tipoInfo = TIPO_LABELS[currentSlide.tipoActividad || 'OTRO'] || TIPO_LABELS.OTRO;
+  const activeVariant = EFFECT_VARIANTS[currentEffect];
 
   return (
-    <div className="relative w-full h-[400px] sm:h-[500px] overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl border border-[#E6D444]/10">
+    <div className="relative w-full h-[400px] sm:h-[500px] overflow-hidden rounded-2xl bg-neutral-900 shadow-2xl border border-[#E6D444]/10 group">
+      
+      {/* Selector de efectos (Aparece al pasar el mouse por la esquina superior derecha) */}
+      <div className="absolute top-4 right-4 z-50 opacity-0 group-hover:opacity-100 transition-opacity">
+        <select 
+          value={currentEffect}
+          onChange={(e) => setCurrentEffect(e.target.value as SliderEffect)}
+          className="bg-black/50 text-white text-xs px-2 py-1 rounded border border-white/20 backdrop-blur-md cursor-pointer outline-none"
+        >
+          <option value="fade">Efecto: Fade</option>
+          <option value="zoom">Efecto: Zoom</option>
+          <option value="slide">Efecto: Slide</option>
+          <option value="flip">Efecto: Flip 3D</option>
+          <option value="blur">Efecto: Blur</option>
+          <option value="puzzle">Efecto: Puzzle (Piezas)</option>
+        </select>
+      </div>
+
       <AnimatePresence mode="wait">
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0, scale: 1.05 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.7 }}
+          initial={activeVariant.initial}
+          animate={activeVariant.animate}
+          exit={activeVariant.exit}
+          transition={{ duration: 0.6, ease: "easeInOut" }}
           className="absolute inset-0"
         >
           {/* Imagen de fondo */}
-          <div
-            className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: `url(${currentSlide.imagenUrl})` }}
-          />
+          {currentEffect === 'puzzle' ? (
+            <PuzzleBackground imageUrl={currentSlide.imagenUrl} />
+          ) : (
+            <div
+              className="absolute inset-0 bg-cover bg-center"
+              style={{ backgroundImage: `url(${currentSlide.imagenUrl})` }}
+            />
+          )}
           {/* Overlay sutil para legibilidad del texto en la parte inferior */}
           <div className="absolute inset-x-0 bottom-0 h-3/4 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
           
