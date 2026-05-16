@@ -8,30 +8,78 @@ import Image from "next/image"
 import Link from "next/link"
 import { getConfiguracion } from "@/app/actions/configuracion"
 
-export const dynamic = 'force-dynamic';
+import { unstable_cache } from "next/cache"
+
+export const revalidate = 3600; // Refresca el caché cada 1 hora (3600s)
+
+const getCachedHomeData = unstable_cache(
+  async () => {
+    // 1. Slider Inteligente: destacadas primero, luego por fecha más próxima
+    const sliderConvocatorias = await db
+      .select({
+        id: convocatorias.id,
+        titulo: catalogo.nombre,
+        descripcion: catalogo.descripcionCorta,
+        imagenUrl: catalogo.imagen,
+        tipoActividad: catalogo.tipoActividad,
+        destacado: convocatorias.destacado,
+        fechaInicio: convocatorias.fechaInicio,
+      })
+      .from(convocatorias)
+      .innerJoin(catalogo, eq(convocatorias.catalogoId, catalogo.id))
+      .where(and(
+        eq(convocatorias.estado, 'ABIERTA'),
+        eq(convocatorias.destacado, true)
+      ))
+      .orderBy(asc(convocatorias.fechaInicio))
+      .limit(5);
+
+    // 2. Campañas activas (para tabs de filtro)
+    const campanasActivas = await db
+      .select({ 
+        id: campanas.id, 
+        nombre: campanas.nombre,
+        descripcion: campanas.descripcion,
+        imagen: campanas.imagen
+      })
+      .from(campanas)
+      .where(eq(campanas.activa, true));
+
+    // 3. Convocatorias ABIERTAS con datos enriquecidos del catálogo
+    const convocatoriasAbiertas = await db
+      .select({
+        id: convocatorias.id,
+        titulo: catalogo.nombre,
+        descripcion: catalogo.descripcion,
+        tipoActividad: catalogo.tipoActividad,
+        nivel: catalogo.nivel,
+        imagen: catalogo.imagen,
+        campanaId: convocatorias.campanaId,
+        campanaNombre: campanas.nombre,
+        fechaInicio: convocatorias.fechaInicio,
+        fechaFin: convocatorias.fechaFin,
+        cuposTotales: convocatorias.cuposTotales,
+        cuposDisponibles: convocatorias.cuposDisponibles,
+      })
+      .from(convocatorias)
+      .innerJoin(catalogo, eq(convocatorias.catalogoId, catalogo.id))
+      .innerJoin(campanas, eq(convocatorias.campanaId, campanas.id))
+      .where(and(
+        eq(convocatorias.estado, 'ABIERTA'),
+        eq(campanas.activa, true)
+      ))
+      .orderBy(desc(convocatorias.fechaInicio));
+
+    return { sliderConvocatorias, campanasActivas, convocatoriasAbiertas };
+  },
+  ['extraescolar-home-data'],
+  { revalidate: 3600, tags: ['extraescolar-home'] }
+);
 
 export default async function Home() {
   const config = await getConfiguracion();
   
-  // 1. Slider Inteligente: destacadas primero, luego por fecha más próxima
-  const sliderConvocatorias = await db
-    .select({
-      id: convocatorias.id,
-      titulo: catalogo.nombre,
-      descripcion: catalogo.descripcionCorta,
-      imagenUrl: catalogo.imagen,
-      tipoActividad: catalogo.tipoActividad,
-      destacado: convocatorias.destacado,
-      fechaInicio: convocatorias.fechaInicio,
-    })
-    .from(convocatorias)
-    .innerJoin(catalogo, eq(convocatorias.catalogoId, catalogo.id))
-    .where(and(
-      eq(convocatorias.estado, 'ABIERTA'),
-      eq(convocatorias.destacado, true)
-    ))
-    .orderBy(asc(convocatorias.fechaInicio))
-    .limit(5)
+  const { sliderConvocatorias, campanasActivas, convocatoriasAbiertas } = await getCachedHomeData();
 
   const defaultImage = "https://images.unsplash.com/photo-1511632765486-a01980e01a18?q=80&w=2070&auto=format&fit=crop";
 
@@ -49,43 +97,7 @@ export default async function Home() {
         titulo: "Actividades Extraescolares",
         descripcion: "Descubre tus talentos en el Colegio Acrópolis",
         imagenUrl: defaultImage,
-      }]
-
-  // 2. Campañas activas (para tabs de filtro)
-  const campanasActivas = await db
-    .select({ 
-      id: campanas.id, 
-      nombre: campanas.nombre,
-      descripcion: campanas.descripcion,
-      imagen: campanas.imagen
-    })
-    .from(campanas)
-    .where(eq(campanas.activa, true))
-
-  // 3. Convocatorias ABIERTAS con datos enriquecidos del catálogo
-  const convocatoriasAbiertas = await db
-    .select({
-      id: convocatorias.id,
-      titulo: catalogo.nombre,
-      descripcion: catalogo.descripcion,
-      tipoActividad: catalogo.tipoActividad,
-      nivel: catalogo.nivel,
-      imagen: catalogo.imagen,
-      campanaId: convocatorias.campanaId,
-      campanaNombre: campanas.nombre,
-      fechaInicio: convocatorias.fechaInicio,
-      fechaFin: convocatorias.fechaFin,
-      cuposTotales: convocatorias.cuposTotales,
-      cuposDisponibles: convocatorias.cuposDisponibles,
-    })
-    .from(convocatorias)
-    .innerJoin(catalogo, eq(convocatorias.catalogoId, catalogo.id))
-    .innerJoin(campanas, eq(convocatorias.campanaId, campanas.id))
-    .where(and(
-      eq(convocatorias.estado, 'ABIERTA'),
-      eq(campanas.activa, true)
-    ))
-    .orderBy(desc(convocatorias.fechaInicio))
+      }];
 
   // Formatear datos para el EventGrid
   const eventosFormat = convocatoriasAbiertas.map(conv => {

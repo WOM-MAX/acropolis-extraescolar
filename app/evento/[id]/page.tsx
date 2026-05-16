@@ -7,7 +7,7 @@ import Link from "next/link";
 import { EventDetailClient } from "./EventDetailClient";
 import Image from "next/image";
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 3600; // Caché público de 1 hora
 
 export default async function EventoDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
